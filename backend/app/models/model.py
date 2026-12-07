@@ -17,15 +17,10 @@ class Tenant(Base):
     id_tenant: Mapped[int] = mapped_column(primary_key=True,autoincrement=True)
 
     name_tenant: Mapped[str] = mapped_column(String(150),nullable=False)
-
     business_type: Mapped[str | None] = mapped_column(String(100),nullable=True)
-
     email: Mapped[str | None] = mapped_column(String(255),nullable=True)
-
     phone_number: Mapped[str | None] = mapped_column(String(30),nullable=True)
-
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
-
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now(),onupdate=func.now())
 
 
@@ -36,21 +31,18 @@ class User(Base):
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"),nullable=False)
 
     username: Mapped[str] = mapped_column(String(100),nullable=False)
-
     email: Mapped[str] = mapped_column(String(255),unique=True,nullable=False)
-
-    password_hash: Mapped[str] = mapped_column(String(255),nullable=False)
-
+    password_hash: Mapped[str | None] = mapped_column(String(255),nullable=True)
+    google_id: Mapped[str | None] = mapped_column(String(255),unique=True,nullable=True)
     role: Mapped[str] = mapped_column(String(20),default="STAFF",nullable=False)
-
     is_active: Mapped[bool] = mapped_column(Boolean,default=True,nullable=False)
-
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
 
 class Subscription_plan(Base):
     __tablename__ = "subscription_plans"
 
     id_subs_plan:Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+
     name_subs_plan: Mapped[str] = mapped_column(String(50), unique=True)
     price: Mapped[int] = mapped_column(nullable=False)
     message_limit: Mapped[int] = mapped_column(nullable=False)
@@ -61,7 +53,7 @@ class Subscription(Base):
 
     id_subs: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
-    id_plan: Mapped[int] = mapped_column(ForeignKey("subcription_plans.id_subs_plan"))
+    id_plan: Mapped[int] = mapped_column(ForeignKey("subscription_plans.id_subs_plan"))
     status_subs: Mapped[str] = mapped_column(String(30), nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expired_at: Mapped[datetime]
@@ -87,7 +79,7 @@ class ChannelConnection(Base):
     external_account_id: Mapped[str] = mapped_column(String(255))
     phone_number_id: Mapped[str] = mapped_column(String(255))
     access_token: Mapped[str]
-    is_active: Mapped[Boolean] = mapped_column(nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 class Contact(Base):
@@ -111,7 +103,7 @@ class Conversation(Base):
 
     status_conversation: Mapped[str] = mapped_column(String(30), nullable=False)
     assigned_to: Mapped[int] = mapped_column(ForeignKey("users.id_user"))
-    ai_enabled: Mapped[Boolean] = mapped_column(nullable=False)
+    ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),onupdate=func.now())
 
@@ -180,7 +172,7 @@ class Product(Base):
     id_categorie: Mapped[int] = mapped_column(ForeignKey("product_categories.id_product_categorie"))
     name_product: Mapped[str] = mapped_column(String(200), nullable=False)
     description_product: Mapped[str]
-    is_active: Mapped[Boolean] = mapped_column(nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -188,9 +180,9 @@ class ProductVariant(Base):
     __tablename__ = "product_variants"
 
     id_product_variant: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    id_product: Mapped[str] = mapped_column(ForeignKey("products.id_product"))
+    id_product: Mapped[int] = mapped_column(ForeignKey("products.id_product"))
     sku: Mapped[str] = mapped_column(String(100))
-    size: Mapped[str] = mapped_column(String(30))
+    size: Mapped[str] = mapped_column(String(30), unique=True)
     color: Mapped[str] = mapped_column(String(50))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     stock: Mapped[int] = mapped_column(nullable=False)
@@ -203,10 +195,10 @@ class ProductVariant(Base):
 class AiAgent(Base):
     __tablename__ = "ai_agents"
 
-    id_ai_agent : Mapped[id] = mapped_column(primary_key=True, autoincrement=True)
+    id_ai_agent : Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
     name_ai_agent: Mapped[str] = mapped_column(String(100), nullable=False)
-    is_active: Mapped[Boolean] = mapped_column(nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
 class AiConfiguration(Base):
     __tablename__ = "ai_configurations"
