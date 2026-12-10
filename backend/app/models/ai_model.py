@@ -15,7 +15,7 @@ class AiAgent(Base):
     id_ai_agent : Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
     name_ai_agent: Mapped[str] = mapped_column(String(100), nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 class AiConfiguration(Base):
     __tablename__ = "ai_configurations"

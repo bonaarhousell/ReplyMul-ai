@@ -24,7 +24,7 @@ class ChannelConnection(Base):
 
     external_account_id: Mapped[str] = mapped_column(String(255))
     phone_number_id: Mapped[str] = mapped_column(String(255))
-    access_token: Mapped[str]
+    access_token: Mapped[str] 
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -48,7 +48,7 @@ class Conversation(Base):
     id_channel_connection: Mapped[int] = mapped_column(ForeignKey("channel_connections.id_channel_connection"))
 
     status_conversation: Mapped[str] = mapped_column(String(30), nullable=False)
-    assigned_to: Mapped[int] = mapped_column(ForeignKey("users.id_user"))
+    assigned_to: Mapped[int] = mapped_column(ForeignKey("users.id_user"), nullable=True)
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),onupdate=func.now())

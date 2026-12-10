@@ -12,6 +12,10 @@ from backend.app.models import *
 # access to the values within the .ini file in use.
 config = context.config
 
+database_url = database_url.render_as_string(
+    hide_password=False
+)
+
 config.set_main_option("sqlalchemy.url", database_url)
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

@@ -22,10 +22,10 @@ class Product(Base):
 
     id_product: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
-    id_categorie: Mapped[int] = mapped_column(ForeignKey("product_categories.id_product_categorie"))
+    id_product_categorie: Mapped[int] = mapped_column(ForeignKey("product_categories.id_product_categorie"))
     name_product: Mapped[str] = mapped_column(String(200), nullable=False)
     description_product: Mapped[str]
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
