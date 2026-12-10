@@ -34,7 +34,7 @@ class ProductVariant(Base):
 
     id_product_variant: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_product: Mapped[int] = mapped_column(ForeignKey("products.id_product"))
-    sku: Mapped[str] = mapped_column(String(100), unique=True)
+    sku: Mapped[str] = mapped_column(String(100))
     size: Mapped[str] = mapped_column(String(30))
     color: Mapped[str] = mapped_column(String(50))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)

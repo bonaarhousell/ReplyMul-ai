@@ -10,7 +10,7 @@ database_url = os.getenv("DATABASE_URL")
 
 if not database_url:
     database_url = URL.create(
-        drivername="postgresql+psycopg",
+        drivername="postgresql+psycopg2",
         username=os.getenv("DB_USERNAME"),
         password=os.getenv("DB_PASSWORD"),
         host=os.getenv("DB_HOST"),

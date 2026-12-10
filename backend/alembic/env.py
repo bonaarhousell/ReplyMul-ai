@@ -5,6 +5,7 @@ from sqlalchemy import pool
 
 from alembic import context
 
+from sqlalchemy.engine import URL
 from backend.app.database.setup_db import Base, database_url
 from backend.app.models import *
 
@@ -12,11 +13,14 @@ from backend.app.models import *
 # access to the values within the .ini file in use.
 config = context.config
 
-database_url = database_url.render_as_string(
-    hide_password=False
-)
+if isinstance(database_url, URL):
+    db_url = database_url.render_as_string(
+        hide_password=False
+    )
+else:
+    db_url = database_url
 
-config.set_main_option("sqlalchemy.url", database_url)
+config.set_main_option("sqlalchemy.url", db_url)
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:

@@ -54,4 +54,4 @@ class Subscription(Base):
     id_plan: Mapped[int] = mapped_column(ForeignKey("subscription_plans.id_subs_plan"))
     status_subs: Mapped[str] = mapped_column(String(30), nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    expired_at: Mapped[datetime]
+    expired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

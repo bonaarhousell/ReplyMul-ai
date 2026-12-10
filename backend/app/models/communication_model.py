@@ -34,8 +34,8 @@ class Contact(Base):
     id_contact: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
 
-    external_id: Mapped[str] = mapped_column(String(255))
-    contact_name: Mapped[str] = mapped_column(String(150))
+    external_id: Mapped[str] = mapped_column(String(255), unique=True)
+    contact_name: Mapped[str] = mapped_column(String(150), nullable=True)
     phone_number: Mapped[str] = mapped_column(String(30), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -48,7 +48,7 @@ class Conversation(Base):
     id_channel_connection: Mapped[int] = mapped_column(ForeignKey("channel_connections.id_channel_connection"))
 
     status_conversation: Mapped[str] = mapped_column(String(30), nullable=False)
-    assigned_to: Mapped[int] = mapped_column(ForeignKey("users.id_user"), nullable=True)
+    assigned_to: Mapped[int | None] = mapped_column(ForeignKey("users.id_user"), nullable=True)
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),onupdate=func.now())
@@ -61,5 +61,5 @@ class Message(Base):
 
     sender_type: Mapped[str] = mapped_column(String(30), nullable=False)
     content: Mapped[str] = mapped_column(nullable=False)
-    external_message_id: Mapped[str] = mapped_column(String(255))
+    external_message_id: Mapped[str] = mapped_column(String(255), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
