@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, DateTime, Boolean, UniqueConstraint
+from sqlalchemy import ForeignKey, String, DateTime, Boolean, UniqueConstraint, ForeignKeyConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from datetime import datetime
@@ -19,9 +19,10 @@ class ChannelConnection(Base):
     __tablename__ = "channel_connections"
 
     id_channel_connection: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
+    id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"), nullable=False)
     id_channel: Mapped[int] = mapped_column(ForeignKey("channels.id_channel"))
 
+    __table_args__= (UniqueConstraint("id_channel_connection", "id_tenant",name="uq_channel_connection_tenant"),)
     external_account_id: Mapped[str] = mapped_column(String(255))
     phone_number_id: Mapped[str] = mapped_column(String(255))
     access_token: Mapped[str] 
@@ -32,18 +33,16 @@ class Contact(Base):
     __tablename__ = "contacts"
 
     id_contact: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    id_channel_connection: Mapped[int] = mapped_column(ForeignKey("channel_connections.id_channel_connection"))
-    id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
+    id_channel_connection: Mapped[int] = mapped_column(nullable=False)
+    id_tenant: Mapped[int] = mapped_column(nullable=False)
 
     external_id: Mapped[str] = mapped_column(String(255))
-    __table_args__ = (
-            UniqueConstraint(
-                "id_tenant",
-                "id_channel_connection",
-                "external_id",
-                name="uq_contact_tenant_channel_external"
-            ),
-        )
+    __table_args__ = (ForeignKeyConstraint(["id_channel_connection", "id_tenant"], 
+                                           ["channel_connections.id_channel_connection", 
+                                            "channel_connections.id_tenant"],
+                                            name="fk_contact_channel_connection_tenant"),
+                    UniqueConstraint("id_tenant", "id_channel_connection", "external_id","id_contact",
+                                     name="uq_contact_tenant_channel_connection_external"))
     contact_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     phone_number: Mapped[str] = mapped_column(String(30), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -52,10 +51,15 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id_conversation: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
-    id_contact: Mapped[int] = mapped_column(ForeignKey("contacts.id_contact"))
-    id_channel_connection: Mapped[int] = mapped_column(ForeignKey("channel_connections.id_channel_connection"))
+    id_tenant: Mapped[int] = mapped_column(nullable=False)
+    id_contact: Mapped[int] = mapped_column(nullable=False)
+    id_channel_connection: Mapped[int] = mapped_column(nullable=False)
 
+
+    __table_args__ = (ForeignKeyConstraint(["id_tenant", "id_contact", "id_channel_connection"],
+                                           ["contacts.id_tenant", "contacts.id_contact", 
+                                            "contacts.id_channel_connection"],
+                                            name="fq_conversation_tenant_contact_channel_connection"))
     status_conversation: Mapped[str] = mapped_column(String(30), nullable=False)
     assigned_to: Mapped[int | None] = mapped_column(ForeignKey("users.id_user"), nullable=True)
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)

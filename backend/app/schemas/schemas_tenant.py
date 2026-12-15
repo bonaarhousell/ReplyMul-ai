@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, EmailStr
 from typing import Literal
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class TenantCreate(BaseModel):
@@ -14,3 +14,13 @@ class TenantCreate(BaseModel):
         "Mix Clothing"
     ]
     email: EmailStr
+
+
+class TenantResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    business_type: str
+    email: str
+    phone_number: str

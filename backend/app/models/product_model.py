@@ -10,7 +10,7 @@ from backend.app.database.setup_db import Base
     #Business Information
                         '''
 
-class ProductCategorie(Base):
+class ProductCategory(Base):
     __tablename__ = "product_categories"
 
     id_product_categorie: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

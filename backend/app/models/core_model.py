@@ -33,10 +33,10 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255),nullable=True)
     google_id: Mapped[str | None] = mapped_column(String(255),unique=True,nullable=True)
     role: Mapped[str] = mapped_column(String(20),default="STAFF",nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean,default=True,nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean,default=True,server_default=sa.true(),nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
 
-class Subscription_plan(Base):
+class SubscriptionPlan(Base):
     __tablename__ = "subscription_plans"
 
     id_subs_plan:Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
