@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, DateTime, Boolean
+from sqlalchemy import ForeignKey, String, DateTime, Boolean, ForeignKeyConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from datetime import datetime
@@ -33,8 +33,12 @@ class AiUsageLog(Base):
 
     id_ai_usage_log: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
-    id_conversation: Mapped[int] = mapped_column(ForeignKey("conversations.id_conversation"))
+    id_conversation: Mapped[int] = mapped_column(nullable=False)
     model: Mapped[str] = mapped_column(String(100))
     input_token: Mapped[int]
     output_token: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (ForeignKeyConstraint(["id_tenant", "id_conversation"],
+                                           ["conversations.id_tenant",
+                                            "conversations.id_conversation"],
+                                           name="fk_ai_usage_log_tenant_conversation"),)

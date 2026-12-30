@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, DateTime, Boolean, Numeric
+from sqlalchemy import ForeignKey, String, DateTime, Boolean, Numeric, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from datetime import datetime
@@ -16,17 +16,23 @@ class ProductCategory(Base):
     id_product_categorie: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
     name_product_categorie: Mapped[str] = mapped_column(String(100), nullable=False)
+    __table_args__ = (UniqueConstraint("id_tenant", "id_product_categorie",
+                                       name="uq_product_category_tenant_category"),)
 
 class Product(Base):
     __tablename__ = "products"
 
     id_product: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"))
-    id_product_categorie: Mapped[int] = mapped_column(ForeignKey("product_categories.id_product_categorie"))
+    id_product_categorie: Mapped[int] = mapped_column(nullable=False)
     name_product: Mapped[str] = mapped_column(String(200), nullable=False)
     description_product: Mapped[str]
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (ForeignKeyConstraint(["id_tenant", "id_product_categorie"],
+                                           ["product_categories.id_tenant",
+                                            "product_categories.id_product_categorie"],
+                                           name="fk_product_tenant_category"),)
 
 
 class ProductVariant(Base):

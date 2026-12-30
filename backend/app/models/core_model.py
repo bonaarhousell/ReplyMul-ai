@@ -1,4 +1,5 @@
-from sqlalchemy import ForeignKey, String, DateTime, Boolean
+from sqlalchemy import ForeignKey, String, DateTime, Boolean, UniqueConstraint
+import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from datetime import datetime
@@ -35,6 +36,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20),default="STAFF",nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean,default=True,server_default=sa.true(),nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
+    __table_args__ = (UniqueConstraint("id_tenant", "id_user", name="uq_user_tenant_user"),)
 
 class SubscriptionPlan(Base):
     __tablename__ = "subscription_plans"

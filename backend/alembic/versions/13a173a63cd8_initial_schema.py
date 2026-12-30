@@ -67,7 +67,8 @@ def upgrade() -> None:
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['id_channel'], ['channels.id_channel'], ),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
-    sa.PrimaryKeyConstraint('id_channel_connection')
+    sa.PrimaryKeyConstraint('id_channel_connection'),
+    sa.UniqueConstraint('id_channel_connection', 'id_tenant', name='uq_channel_connection_tenant')
     )
     op.create_table('knowledge_bases',
     sa.Column('id_knowledge_base', sa.Integer(), autoincrement=True, nullable=False),
@@ -82,7 +83,8 @@ def upgrade() -> None:
     sa.Column('id_tenant', sa.Integer(), nullable=False),
     sa.Column('name_product_categorie', sa.String(length=100), nullable=False),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
-    sa.PrimaryKeyConstraint('id_product_categorie')
+    sa.PrimaryKeyConstraint('id_product_categorie'),
+    sa.UniqueConstraint('id_tenant', 'id_product_categorie', name='uq_product_category_tenant_category')
     )
     op.create_table('subscriptions',
     sa.Column('id_subs', sa.Integer(), autoincrement=True, nullable=False),
@@ -103,12 +105,13 @@ def upgrade() -> None:
     sa.Column('password_hash', sa.String(length=255), nullable=True),
     sa.Column('google_id', sa.String(length=255), nullable=True),
     sa.Column('role', sa.String(length=20), nullable=False),
-    sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('is_active', sa.Boolean(), server_default=sa.text('true'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
     sa.PrimaryKeyConstraint('id_user'),
     sa.UniqueConstraint('email'),
-    sa.UniqueConstraint('google_id')
+    sa.UniqueConstraint('google_id'),
+    sa.UniqueConstraint('id_tenant', 'id_user', name='uq_user_tenant_user')
     )
     op.create_table('ai_configurations',
     sa.Column('id_ai_config', sa.Integer(), autoincrement=True, nullable=False),
@@ -129,9 +132,11 @@ def upgrade() -> None:
     sa.Column('contact_name', sa.String(length=150), nullable=True),
     sa.Column('phone_number', sa.String(length=30), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['id_channel_connection'], ['channel_connections.id_channel_connection'], ),
+    sa.ForeignKeyConstraint(['id_channel_connection', 'id_tenant'], ['channel_connections.id_channel_connection', 'channel_connections.id_tenant'], name='fk_contact_channel_connection_tenant'),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
     sa.PrimaryKeyConstraint('id_contact'),
+    sa.UniqueConstraint('id_tenant', 'id_contact', name='uq_contact_tenant_contact'),
+    sa.UniqueConstraint('id_tenant', 'id_contact', 'id_channel_connection', name='uq_contact_tenant_contact_channel'),
     sa.UniqueConstraint('id_tenant', 'id_channel_connection', 'external_id', name='uq_contact_tenant_channel_external')
     )
     op.create_table('knowledge_documents',
@@ -153,7 +158,7 @@ def upgrade() -> None:
     sa.Column('description_product', sa.String(), nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['id_product_categorie'], ['product_categories.id_product_categorie'], ),
+    sa.ForeignKeyConstraint(['id_tenant', 'id_product_categorie'], ['product_categories.id_tenant', 'product_categories.id_product_categorie'], name='fk_product_tenant_category'),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
     sa.PrimaryKeyConstraint('id_product')
     )
@@ -161,17 +166,16 @@ def upgrade() -> None:
     sa.Column('id_conversation', sa.Integer(), autoincrement=True, nullable=False),
     sa.Column('id_tenant', sa.Integer(), nullable=False),
     sa.Column('id_contact', sa.Integer(), nullable=False),
-    sa.Column('id_channel_connection', sa.Integer(), nullable=False),
     sa.Column('status_conversation', sa.String(length=30), nullable=False),
     sa.Column('assigned_to', sa.Integer(), nullable=True),
     sa.Column('ai_enabled', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['assigned_to'], ['users.id_user'], ),
-    sa.ForeignKeyConstraint(['id_channel_connection'], ['channel_connections.id_channel_connection'], ),
-    sa.ForeignKeyConstraint(['id_contact'], ['contacts.id_contact'], ),
+    sa.ForeignKeyConstraint(['id_tenant', 'id_contact'], ['contacts.id_tenant', 'contacts.id_contact'], name='fk_conversation_tenant_contact'),
+    sa.ForeignKeyConstraint(['id_tenant', 'assigned_to'], ['users.id_tenant', 'users.id_user'], name='fk_conversation_tenant_assigned_to'),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
-    sa.PrimaryKeyConstraint('id_conversation')
+    sa.PrimaryKeyConstraint('id_conversation'),
+    sa.UniqueConstraint('id_tenant', 'id_conversation', name='uq_conversation_tenant_conversation')
     )
     op.create_table('knowledge_chunks',
     sa.Column('id_knowledge_chunk', sa.Integer(), autoincrement=True, nullable=False),
@@ -201,7 +205,7 @@ def upgrade() -> None:
     sa.Column('input_token', sa.Integer(), nullable=False),
     sa.Column('output_token', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['id_conversation'], ['conversations.id_conversation'], ),
+    sa.ForeignKeyConstraint(['id_tenant', 'id_conversation'], ['conversations.id_tenant', 'conversations.id_conversation'], name='fk_ai_usage_log_tenant_conversation'),
     sa.ForeignKeyConstraint(['id_tenant'], ['tenants.id_tenant'], ),
     sa.PrimaryKeyConstraint('id_ai_usage_log')
     )
