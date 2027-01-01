@@ -21,14 +21,6 @@ def _find_whatsapp_channel(db: Session) -> Channel | None:
     )
 
 
-def _flush_with_conflict_check(db: Session) -> None:
-    try:
-        with db.begin_nested():
-            db.flush()
-    except IntegrityError:
-        raise HTTPException(status_code=409, detail="Conflicting channel connection")
-
-
 def get_or_create_whatsapp_channel(db: Session) -> Channel:
     channel = _find_whatsapp_channel(db)
     if channel:
@@ -77,7 +69,7 @@ def create_connection(
         is_active=payload.is_active,
     )
     db.add(connection)
-    _flush_with_conflict_check(db)
+    db.flush()
     return connection
 
 
@@ -137,7 +129,7 @@ def update_connection(
 
     for field, value in data.items():
         setattr(connection, field, value)
-    _flush_with_conflict_check(db)
+    db.flush()
     return connection
 
 
