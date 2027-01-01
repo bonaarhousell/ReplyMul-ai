@@ -1,19 +1,26 @@
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from backend.app.schemas.schemas_common import PatchSchema
+
 Role = Literal["OWNER", "STAFF"]
 
 
 class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     username: str = Field(min_length=3, max_length=20)
     email: EmailStr
     password: str = Field(min_length=8)
 
 
-class UserUpdate(BaseModel):
+class UserProfileUpdate(PatchSchema):
     username: str | None = Field(default=None, min_length=3, max_length=20)
-    role: Role | None = None
-    is_active: bool | None = None
+    email: EmailStr | None = None
+
+
+class UserRoleUpdate(PatchSchema):
+    role: Role
 
 
 class GoogleAuthRequest(BaseModel):

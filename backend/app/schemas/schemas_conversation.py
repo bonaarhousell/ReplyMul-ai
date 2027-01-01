@@ -1,6 +1,8 @@
 from datetime import datetime
-from typing import Literal
+from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field
+
+from backend.app.schemas.schemas_common import PatchSchema
 
 ConversationStatus = Literal["OPEN", "HANDOFF", "CLOSED"]
 SenderType = Literal["CUSTOMER", "AI", "AGENT"]
@@ -13,7 +15,9 @@ class ContactCreate(BaseModel):
     phone_number: str = Field(min_length=1, max_length=30)
 
 
-class ContactUpdate(BaseModel):
+class ContactUpdate(PatchSchema):
+    nullable_fields: ClassVar[set[str]] = {"contact_name"}
+
     contact_name: str | None = Field(default=None, max_length=150)
     phone_number: str | None = Field(default=None, min_length=1, max_length=30)
 
@@ -36,7 +40,9 @@ class ConversationCreate(BaseModel):
     ai_enabled: bool = True
 
 
-class ConversationUpdate(BaseModel):
+class ConversationUpdate(PatchSchema):
+    nullable_fields: ClassVar[set[str]] = {"assigned_to"}
+
     status_conversation: ConversationStatus | None = None
     assigned_to: int | None = None
     ai_enabled: bool | None = None
@@ -59,10 +65,24 @@ class ConversationResponse(BaseModel):
     updated_at: datetime
 
 
-class MessageCreate(BaseModel):
-    sender_type: SenderType
+class CustomerMessageWebhook(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    external_message_id: str = Field(min_length=1, max_length=255)
+    external_contact_id: str = Field(min_length=1, max_length=255)
     content: str = Field(min_length=1)
-    external_message_id: str | None = Field(default=None, max_length=255)
+
+
+class AgentMessageCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=1)
+
+
+class AiMessageCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=1)
 
 
 class MessageResponse(BaseModel):
@@ -70,7 +90,7 @@ class MessageResponse(BaseModel):
 
     id_message: int
     id_conversation: int
-    sender_type: str
+    sender_type: SenderType
     content: str
     external_message_id: str | None
     created_at: datetime

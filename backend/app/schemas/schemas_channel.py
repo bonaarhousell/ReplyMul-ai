@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-ChannelName = Literal["WHATSAPP", "INSTAGRAM", "SHOPEE"]
+from backend.app.schemas.schemas_common import PatchSchema
+
+ChannelName = Literal["WHATSAPP"]
 
 
 class ChannelResponse(BaseModel):
@@ -13,14 +15,15 @@ class ChannelResponse(BaseModel):
 
 
 class ChannelConnectionCreate(BaseModel):
-    id_channel: int
+    model_config = ConfigDict(extra="forbid")
+
     external_account_id: str = Field(min_length=1, max_length=255)
     phone_number_id: str = Field(min_length=1, max_length=255)
     access_token: str = Field(min_length=1)
     is_active: bool = True
 
 
-class ChannelConnectionUpdate(BaseModel):
+class ChannelConnectionUpdate(PatchSchema):
     external_account_id: str | None = Field(default=None, min_length=1, max_length=255)
     phone_number_id: str | None = Field(default=None, min_length=1, max_length=255)
     access_token: str | None = Field(default=None, min_length=1)

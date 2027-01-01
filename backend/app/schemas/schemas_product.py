@@ -2,12 +2,14 @@ from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.schemas.schemas_common import PatchSchema
+
 
 class ProductCategoryCreate(BaseModel):
     name_product_categorie: str = Field(min_length=2, max_length=100)
 
 
-class ProductCategoryUpdate(BaseModel):
+class ProductCategoryUpdate(PatchSchema):
     name_product_categorie: str | None = Field(default=None, min_length=2, max_length=100)
 
 
@@ -25,7 +27,7 @@ class ProductCreate(BaseModel):
     is_active: bool = False
 
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(PatchSchema):
     id_product_categorie: int | None = None
     name_product: str | None = Field(default=None, min_length=2, max_length=200)
     description_product: str | None = Field(default=None, min_length=1)
@@ -52,7 +54,7 @@ class ProductVariantCreate(BaseModel):
     stock: int = Field(ge=0)
 
 
-class ProductVariantUpdate(BaseModel):
+class ProductVariantUpdate(PatchSchema):
     sku: str | None = Field(default=None, min_length=1, max_length=100)
     size: str | None = Field(default=None, min_length=1, max_length=30)
     color: str | None = Field(default=None, min_length=1, max_length=50)

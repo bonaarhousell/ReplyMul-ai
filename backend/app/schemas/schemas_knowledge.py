@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.schemas.schemas_common import PatchSchema
+
 DocumentType = Literal["FAQ", "POLICY", "PRODUCT_INFO", "GUIDE"]
 
 
@@ -9,7 +11,7 @@ class KnowledgeBaseCreate(BaseModel):
     name_knowledge: str = Field(min_length=2, max_length=150)
 
 
-class KnowledgeBaseUpdate(BaseModel):
+class KnowledgeBaseUpdate(PatchSchema):
     name_knowledge: str | None = Field(default=None, min_length=2, max_length=150)
 
 
@@ -29,7 +31,7 @@ class KnowledgeDocumentCreate(BaseModel):
     document_type: DocumentType = "FAQ"
 
 
-class KnowledgeDocumentUpdate(BaseModel):
+class KnowledgeDocumentUpdate(PatchSchema):
     title_knowledge: str | None = Field(default=None, min_length=1, max_length=255)
     content_knowledge: str | None = Field(default=None, min_length=1)
     document_type: DocumentType | None = None

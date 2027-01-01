@@ -1,13 +1,15 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.schemas.schemas_common import PatchSchema
+
 
 class AiAgentCreate(BaseModel):
     name_ai_agent: str = Field(min_length=2, max_length=100)
     is_active: bool = False
 
 
-class AiAgentUpdate(BaseModel):
+class AiAgentUpdate(PatchSchema):
     name_ai_agent: str | None = Field(default=None, min_length=2, max_length=100)
     is_active: bool | None = None
 
@@ -30,7 +32,7 @@ class AiConfigurationCreate(BaseModel):
     human_handoff_rules: str = Field(min_length=1)
 
 
-class AiConfigurationUpdate(BaseModel):
+class AiConfigurationUpdate(PatchSchema):
     personality: str | None = Field(default=None, min_length=1)
     response_language: str | None = Field(default=None, min_length=2, max_length=30)
     response_style: str | None = Field(default=None, min_length=1, max_length=50)

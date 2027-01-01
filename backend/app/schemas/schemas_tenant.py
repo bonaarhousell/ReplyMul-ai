@@ -1,5 +1,7 @@
-from typing import Literal
+from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from backend.app.schemas.schemas_common import PatchSchema
 
 BusinessType = Literal[
     "T-Shirts",
@@ -19,7 +21,9 @@ class TenantCreate(BaseModel):
     phone_number: str | None = Field(default=None, max_length=30)
 
 
-class TenantUpdate(BaseModel):
+class TenantUpdate(PatchSchema):
+    nullable_fields: ClassVar[set[str]] = {"business_type", "email", "phone_number"}
+
     name_tenant: str | None = Field(default=None, min_length=3, max_length=150)
     business_type: BusinessType | None = None
     email: EmailStr | None = None
