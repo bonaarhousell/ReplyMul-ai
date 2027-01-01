@@ -1,21 +1,20 @@
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
-from dotenv import load_dotenv
 
-import os
+from backend.app.core.config import get_settings
 
-load_dotenv()
+settings = get_settings()
 
-database_url = os.getenv("DATABASE_URL")
-
-if not database_url:
+if settings.database_url:
+    database_url = settings.database_url
+else:
     database_url = URL.create(
         drivername="postgresql+psycopg2",
-        username=os.getenv("DB_USERNAME"),
-        password=os.getenv("DB_PASSWORD"),
-        host=os.getenv("DB_HOST"),
-        port=int(os.getenv("DB_PORT")),
-        database=os.getenv("DB_NAME"),
+        username=settings.db_username,
+        password=settings.db_password,
+        host=settings.db_host,
+        port=settings.db_port,
+        database=settings.db_name,
     )
 
 engine = create_engine(database_url, pool_pre_ping=True)
@@ -26,8 +25,10 @@ SessionLocal = sessionmaker(
     autocommit=False
 )
 
+
 class Base(DeclarativeBase):
     pass
+
 
 def get_db():
     db = SessionLocal()

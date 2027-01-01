@@ -1,10 +1,12 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from backend.app.schemas.schemas_tenant import TenantCreate, TenantResponse
 from backend.app.schemas.schemas_user import UserCreate, UserResponse
 
 
 class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     tenant: TenantCreate
     owner: UserCreate
 
@@ -15,6 +17,8 @@ class RegisterResponse(BaseModel):
 
 
 class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     email: EmailStr
     password: str = Field(min_length=1)
 

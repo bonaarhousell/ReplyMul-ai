@@ -1,22 +1,20 @@
 from cryptography.fernet import Fernet
-from dotenv import load_dotenv
 
-import os
+from backend.app.core.config import get_settings
 
-load_dotenv()
 
-key = os.getenv("TOKEN_KEY")
+def _get_cipher() -> Fernet:
+    token_key = get_settings().token_key
+    if not token_key:
+        raise ValueError("Token Encryption is MISSING!")
+    return Fernet(token_key.encode())
 
-if not key:
-    raise ValueError("Token Encryption is MISSING!")
 
-cipher = Fernet(key.encode())
-
-def encrypt_token(token: str) -> str :
-    encrypted_token = cipher.encrypt(token.encode())
+def encrypt_token(token: str) -> str:
+    encrypted_token = _get_cipher().encrypt(token.encode())
     return encrypted_token.decode()
 
-def decrypt_token(encrypted_token: str) -> str:
-    decrypted_token = cipher.encrypt(encrypted_token.encode())
-    return decrypted_token.decode()
 
+def decrypt_token(encrypted_token: str) -> str:
+    decrypted_token = _get_cipher().decrypt(encrypted_token.encode())
+    return decrypted_token.decode()

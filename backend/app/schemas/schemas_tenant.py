@@ -15,6 +15,8 @@ BusinessType = Literal[
 
 
 class TenantCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name_tenant: str = Field(min_length=3, max_length=150)
     business_type: BusinessType
     email: EmailStr
