@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, DateTime, Boolean, UniqueConstraint, ForeignKeyConstraint
+from sqlalchemy import ForeignKey, String, DateTime, Boolean, UniqueConstraint, ForeignKeyConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 from datetime import datetime
@@ -22,7 +22,18 @@ class ChannelConnection(Base):
     id_tenant: Mapped[int] = mapped_column(ForeignKey("tenants.id_tenant"), nullable=False)
     id_channel: Mapped[int] = mapped_column(ForeignKey("channels.id_channel"))
 
-    __table_args__= (UniqueConstraint("id_channel_connection", "id_tenant",name="uq_channel_connection_tenant"),)
+    __table_args__ = (
+        UniqueConstraint("id_channel_connection", "id_tenant", name="uq_channel_connection_tenant"),
+        UniqueConstraint("external_account_id", name="uq_channel_connection_external_account"),
+        Index(
+            "uq_channel_connection_active_tenant_channel",
+            "id_tenant",
+            "id_channel",
+            unique=True,
+            postgresql_where=text("is_active = true"),
+            sqlite_where=text("is_active = 1"),
+        ),
+    )
     external_account_id: Mapped[str] = mapped_column(String(255))
     phone_number_id: Mapped[str] = mapped_column(String(255))
     access_token: Mapped[str] 
