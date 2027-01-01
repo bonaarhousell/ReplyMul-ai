@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from backend.app.core.transaction import transaction
 from backend.app.database.setup_db import get_db
 from backend.app.models.core_model import User
 from backend.app.schemas.schemas_common import ListResponse, PaginationParams
@@ -25,9 +26,10 @@ def update_my_profile(
     current_user: User = Depends(security.get_current_user),
     db: Session = Depends(get_db),
 ):
-    return user_service.update_user_profile(
-        db, current_user.id_user, current_user.id_tenant, payload
-    )
+    with transaction(db):
+        return user_service.update_user_profile(
+            db, current_user.id_user, current_user.id_tenant, payload
+        )
 
 
 @router.get("", response_model=ListResponse[UserResponse])
@@ -66,10 +68,11 @@ def change_user_role(
     current_user: User = Depends(security.require_owner),
     db: Session = Depends(get_db),
 ):
-    return user_service.update_user_role(
-        db,
-        id_user,
-        current_user.id_tenant,
-        payload,
-        actor_id_user=current_user.id_user,
-    )
+    with transaction(db):
+        return user_service.update_user_role(
+            db,
+            id_user,
+            current_user.id_tenant,
+            payload,
+            actor_id_user=current_user.id_user,
+        )

@@ -54,7 +54,7 @@ def login_headers(client, email, password="rahasia123"):
 
 
 def test_register_returns_201_without_password_hash(client):
-    test_client, _ = client
+    test_client, session_factory = client
     response = register(test_client)
 
     assert response.status_code == 201
@@ -64,6 +64,13 @@ def test_register_returns_201_without_password_hash(client):
     assert body["user"]["id_tenant"] == body["tenant"]["id_tenant"]
     assert "password" not in body["user"]
     assert "password_hash" not in body["user"]
+
+    db = session_factory()
+    try:
+        assert db.query(Tenant).filter(Tenant.id_tenant == body["tenant"]["id_tenant"]).first() is not None
+        assert db.query(User).filter(User.id_user == body["user"]["id_user"]).first() is not None
+    finally:
+        db.close()
 
 
 def test_login_issues_token_and_rejects_wrong_password(client):
@@ -92,7 +99,7 @@ def test_protected_endpoints_require_authentication(client):
 
 
 def test_tenant_me_get_and_patch_use_authenticated_tenant(client):
-    test_client, _ = client
+    test_client, session_factory = client
     register(test_client, "owner@toko-a.com")
     register(test_client, "owner@toko-b.com")
     headers = login_headers(test_client, "owner@toko-a.com")
@@ -109,9 +116,15 @@ def test_tenant_me_get_and_patch_use_authenticated_tenant(client):
     assert updated.json()["phone_number"] == "08123456"
     assert updated.json()["name_tenant"] == "Toko Satu"
 
+    db = session_factory()
+    try:
+        assert db.query(Tenant).filter(Tenant.id_tenant == id_tenant).first().phone_number == "08123456"
+    finally:
+        db.close()
+
 
 def test_user_me_get_and_patch_profile_rejects_role_change(client):
-    test_client, _ = client
+    test_client, session_factory = client
     register(test_client)
     headers = login_headers(test_client, "owner@toko.com")
 
@@ -125,6 +138,12 @@ def test_user_me_get_and_patch_profile_rejects_role_change(client):
     assert updated.status_code == 200
     assert updated.json()["username"] == "ownerbaru"
     assert updated.json()["email"] == "owner@toko.com"
+
+    db = session_factory()
+    try:
+        assert db.query(User).filter(User.email == "owner@toko.com").first().username == "ownerbaru"
+    finally:
+        db.close()
 
     forbidden = test_client.patch(
         "/api/v1/users/me", json={"role": "STAFF"}, headers=headers
@@ -198,6 +217,12 @@ def test_user_role_change_requires_owner_and_tenant_scope(client):
     )
     assert success.status_code == 200
     assert success.json()["role"] == "OWNER"
+
+    db = session_factory()
+    try:
+        assert db.query(User).filter(User.id_user == staff_id).first().role == "OWNER"
+    finally:
+        db.close()
 
 
 def test_no_endpoint_accepts_id_tenant_from_request_body(client):

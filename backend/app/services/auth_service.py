@@ -7,19 +7,14 @@ from backend.app.services import security, tenant_service, user_service
 
 
 def register(db: Session, payload: RegisterRequest) -> tuple[Tenant, User]:
-    try:
-        tenant = tenant_service.create_tenant(db, payload.tenant)
-        owner = user_service.create_user(
-            db,
-            id_tenant=tenant.id_tenant,
-            payload=payload.owner,
-            role="OWNER",
-        )
-        db.commit()
-        return tenant, owner
-    except Exception:
-        db.rollback()
-        raise
+    tenant = tenant_service.create_tenant(db, payload.tenant)
+    owner = user_service.create_user(
+        db,
+        id_tenant=tenant.id_tenant,
+        payload=payload.owner,
+        role="OWNER",
+    )
+    return tenant, owner
 
 
 def login(db: Session, payload: LoginRequest) -> str:

@@ -12,10 +12,11 @@ from sqlalchemy.pool import StaticPool
 
 import backend.app.schemas as schemas
 from backend.app.core.config import get_settings
+from backend.app.core.transaction import transaction
 from backend.app.database.setup_db import get_db
 from backend.app.models.core_model import Tenant, User
 from backend.app.schemas.schemas_auth import LoginRequest, RegisterRequest
-from backend.app.schemas.schemas_tenant import TenantUpdate
+from backend.app.schemas.schemas_tenant import TenantCreate, TenantUpdate
 from backend.app.schemas.schemas_user import (
     UserCreate,
     UserProfileUpdate,
@@ -83,9 +84,53 @@ def test_verify_password_rejects_invalid_hashes():
     )
 
 
+@pytest.mark.parametrize("params", [
+    f"n={user_service.SCRYPT_MAX_N * 2},r=8,p=1,dklen=32",
+    "n=16384,r=17,p=1,dklen=32",
+    "n=16384,r=8,p=9,dklen=32",
+    "n=16384,r=8,p=1,dklen=129",
+    "n=16384,r=8,p=1,dklen=0",
+])
+def test_verify_rejects_scrypt_parameters_exceeding_bounds(params):
+    assert not user_service.verify_password(
+        "rahasia123", f"scrypt${params}${'00' * 16}${'00' * 32}"
+    )
+
+
+def test_transaction_commits_and_rolls_back(db_session):
+    session, session_factory = db_session
+    with transaction(session):
+        tenant_service.create_tenant(
+            session,
+            TenantCreate(
+                name_tenant="Toko Komit",
+                business_type="T-Shirts",
+                email="toko@komit.com",
+            ),
+        )
+    check = session_factory()
+    assert check.query(func.count(Tenant.id_tenant)).scalar() == 1
+    check.close()
+
+    with pytest.raises(RuntimeError):
+        with transaction(session):
+            tenant_service.create_tenant(
+                session,
+                TenantCreate(
+                    name_tenant="Toko Gagal",
+                    business_type="Pants",
+                    email="toko@gagal.com",
+                ),
+            )
+            raise RuntimeError("commit gagal")
+    check = session_factory()
+    assert check.query(func.count(Tenant.id_tenant)).scalar() == 1
+    check.close()
+
+
 def test_register_creates_tenant_and_owner_in_one_transaction(db_session):
     session, _ = db_session
-    tenant, owner = auth_service.register(session, register_payload())
+    tenant, owner = register(session, register_payload())
 
     assert tenant.id_tenant == owner.id_tenant
     assert owner.role == "OWNER"
@@ -98,10 +143,10 @@ def test_register_creates_tenant_and_owner_in_one_transaction(db_session):
 
 def test_register_rolls_back_tenant_when_owner_email_duplicate(db_session):
     session, _ = db_session
-    auth_service.register(session, register_payload("owner@toko.com"))
+    register(session, register_payload("owner@toko.com"))
 
     with pytest.raises(HTTPException) as exc_info:
-        auth_service.register(session, register_payload("owner@toko.com"))
+        register(session, register_payload("owner@toko.com"))
 
     assert exc_info.value.status_code == 409
     assert session.query(func.count(Tenant.id_tenant)).scalar() == 1
@@ -130,7 +175,7 @@ def test_register_rolls_back_when_flush_fails(db_session, monkeypatch):
     monkeypatch.setattr(session, "rollback", spy_rollback)
 
     with pytest.raises(RuntimeError):
-        auth_service.register(session, register_payload())
+        register(session, register_payload())
 
     assert rollbacks == [True]
     check = session_factory()
@@ -155,7 +200,7 @@ def test_register_rolls_back_when_commit_fails(db_session, monkeypatch):
     monkeypatch.setattr(session, "rollback", spy_rollback)
 
     with pytest.raises(RuntimeError):
-        auth_service.register(session, register_payload())
+        register(session, register_payload())
 
     assert rollbacks == [True]
     check = session_factory()
@@ -187,7 +232,7 @@ def test_password_hash_absent_from_response_schemas_logs_and_errors(db_session):
                 )
 
     session, _ = db_session
-    _, owner = auth_service.register(session, register_payload())
+    _, owner = register(session, register_payload())
     stored_hash = owner.password_hash
 
     with pytest.raises(HTTPException) as login_error:
@@ -197,13 +242,13 @@ def test_password_hash_absent_from_response_schemas_logs_and_errors(db_session):
     assert stored_hash not in login_error.value.detail
 
     with pytest.raises(HTTPException) as register_error:
-        auth_service.register(session, register_payload(owner.email))
+        register(session, register_payload(owner.email))
     assert stored_hash not in register_error.value.detail
 
 
 def test_login_returns_token_with_exp_and_id_user(db_session):
     session, _ = db_session
-    tenant, owner = auth_service.register(session, register_payload())
+    tenant, owner = register(session, register_payload())
     settings = get_settings()
 
     token = auth_service.login(
@@ -227,7 +272,7 @@ def test_login_returns_token_with_exp_and_id_user(db_session):
 ])
 def test_login_rejects_invalid_credentials(db_session, email, password):
     session, _ = db_session
-    auth_service.register(session, register_payload())
+    register(session, register_payload())
 
     with pytest.raises(HTTPException) as exc_info:
         auth_service.login(session, LoginRequest(email=email, password=password))
@@ -237,7 +282,7 @@ def test_login_rejects_invalid_credentials(db_session, email, password):
 
 def test_login_rejects_inactive_user(db_session):
     session, _ = db_session
-    _, owner = auth_service.register(session, register_payload())
+    _, owner = register(session, register_payload())
     owner.is_active = False
     session.commit()
 
@@ -251,7 +296,7 @@ def test_login_rejects_inactive_user(db_session):
 
 def test_tenant_get_and_update_with_exclude_unset(db_session):
     session, _ = db_session
-    tenant, _ = auth_service.register(session, register_payload())
+    tenant, _ = register(session, register_payload())
 
     updated = tenant_service.update_tenant(session, tenant.id_tenant, TenantUpdate(phone_number="08123456"))
 
@@ -271,7 +316,7 @@ def test_tenant_update_missing_returns_404(db_session):
 
 def test_user_create_defaults_to_staff_and_rejects_duplicate_email(db_session):
     session, _ = db_session
-    tenant, owner = auth_service.register(session, register_payload())
+    tenant, owner = register(session, register_payload())
     payload = UserCreate(username="staff", email="staff@toko.com", password="rahasia123")
 
     staff = user_service.create_user(session, tenant.id_tenant, payload)
@@ -285,8 +330,8 @@ def test_user_create_defaults_to_staff_and_rejects_duplicate_email(db_session):
 
 def test_user_queries_are_scoped_to_tenant(db_session):
     session, _ = db_session
-    tenant_a, owner_a = auth_service.register(session, register_payload("owner@toko-a.com"))
-    tenant_b, owner_b = auth_service.register(session, register_payload("owner@toko-b.com"))
+    tenant_a, owner_a = register(session, register_payload("owner@toko-a.com"))
+    tenant_b, owner_b = register(session, register_payload("owner@toko-b.com"))
 
     assert user_service.get_user(session, owner_b.id_user, tenant_a.id_tenant) is None
     assert [u.id_user for u in user_service.list_users(session, tenant_a.id_tenant)] == [owner_a.id_user]
@@ -295,8 +340,8 @@ def test_user_queries_are_scoped_to_tenant(db_session):
 
 def test_user_profile_update_is_scoped_and_preserves_unset_fields(db_session):
     session, _ = db_session
-    tenant_a, owner_a = auth_service.register(session, register_payload("owner@toko-a.com"))
-    _, owner_b = auth_service.register(session, register_payload("owner@toko-b.com"))
+    tenant_a, owner_a = register(session, register_payload("owner@toko-a.com"))
+    _, owner_b = register(session, register_payload("owner@toko-b.com"))
 
     with pytest.raises(HTTPException) as exc_info:
         user_service.update_user_profile(
@@ -314,7 +359,7 @@ def test_user_profile_update_is_scoped_and_preserves_unset_fields(db_session):
 
 def test_user_profile_update_rejects_duplicate_email(db_session):
     session, _ = db_session
-    tenant, owner = auth_service.register(session, register_payload())
+    tenant, owner = register(session, register_payload())
     user_service.create_user(
         session,
         tenant.id_tenant,
@@ -330,13 +375,13 @@ def test_user_profile_update_rejects_duplicate_email(db_session):
 
 def test_user_role_update_is_separate_and_scoped(db_session):
     session, _ = db_session
-    tenant_a, owner_a = auth_service.register(session, register_payload("owner@toko-a.com"))
+    tenant_a, owner_a = register(session, register_payload("owner@toko-a.com"))
     staff = user_service.create_user(
         session,
         tenant_a.id_tenant,
         UserCreate(username="staff", email="staff@toko.com", password="rahasia123"),
     )
-    _, owner_b = auth_service.register(session, register_payload("owner@toko-b.com"))
+    _, owner_b = register(session, register_payload("owner@toko-b.com"))
 
     with pytest.raises(HTTPException) as exc_info:
         user_service.update_user_role(
@@ -354,7 +399,7 @@ def test_user_role_update_is_separate_and_scoped(db_session):
 @pytest.fixture
 def role_change_client(db_session):
     session, session_factory = db_session
-    tenant_a, owner_a = auth_service.register(
+    tenant_a, owner_a = register(
         session, register_payload("owner@toko-a.com")
     )
     staff_a = user_service.create_user(
@@ -362,7 +407,7 @@ def role_change_client(db_session):
         tenant_a.id_tenant,
         UserCreate(username="staff", email="staff@toko-a.com", password="rahasia123"),
     )
-    _, owner_b = auth_service.register(session, register_payload("owner@toko-b.com"))
+    _, owner_b = register(session, register_payload("owner@toko-b.com"))
     staff_b = user_service.create_user(
         session,
         owner_b.id_tenant,
@@ -477,3 +522,8 @@ def test_owner_can_change_own_tenant_staff_role(role_change_client):
 
     assert response.status_code == 200
     assert response.json() == {"id_user": ctx["staff_a"], "role": "OWNER"}
+
+
+def register(session, payload):
+    with transaction(session):
+        return auth_service.register(session, payload)

@@ -13,6 +13,10 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 SCRYPT_DKLEN = 32
 SCRYPT_SALT_LEN = 16
+SCRYPT_MAX_N = 2**18
+SCRYPT_MAX_R = 16
+SCRYPT_MAX_P = 8
+SCRYPT_MAX_DKLEN = 128
 
 
 def hash_password(password: str) -> str:
@@ -41,9 +45,17 @@ def _parse_scrypt_params(text: str) -> dict[str, int] | None:
             return None
     if set(parsed) != {"n", "r", "p", "dklen"}:
         return None
-    if parsed["n"] < 2 or (parsed["n"] & (parsed["n"] - 1)) != 0:
+    if (
+        parsed["n"] < 2
+        or (parsed["n"] & (parsed["n"] - 1)) != 0
+        or parsed["n"] > SCRYPT_MAX_N
+    ):
         return None
-    if any(parsed[key] < 1 for key in ("r", "p", "dklen")):
+    if not (1 <= parsed["r"] <= SCRYPT_MAX_R):
+        return None
+    if not (1 <= parsed["p"] <= SCRYPT_MAX_P):
+        return None
+    if not (1 <= parsed["dklen"] <= SCRYPT_MAX_DKLEN):
         return None
     return parsed
 

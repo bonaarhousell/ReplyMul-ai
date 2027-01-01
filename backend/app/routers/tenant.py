@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from backend.app.core.transaction import transaction
 from backend.app.database.setup_db import get_db
 from backend.app.models.core_model import User
 from backend.app.schemas.schemas_tenant import TenantResponse, TenantUpdate
@@ -26,4 +27,5 @@ def update_my_tenant(
     current_user: User = Depends(security.get_current_user),
     db: Session = Depends(get_db),
 ):
-    return tenant_service.update_tenant(db, current_user.id_tenant, payload)
+    with transaction(db):
+        return tenant_service.update_tenant(db, current_user.id_tenant, payload)
