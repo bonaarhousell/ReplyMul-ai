@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field
 
 from backend.app.schemas.schemas_tenant import TenantCreate, TenantResponse
 from backend.app.schemas.schemas_user import UserCreate, UserResponse
@@ -12,6 +12,11 @@ class RegisterRequest(BaseModel):
 class RegisterResponse(BaseModel):
     tenant: TenantResponse
     user: UserResponse
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1)
 
 
 class TokenResponse(BaseModel):
